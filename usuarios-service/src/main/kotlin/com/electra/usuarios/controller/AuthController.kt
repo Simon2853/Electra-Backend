@@ -1,9 +1,12 @@
 package com.electra.usuarios.controller
 
 import com.electra.usuarios.dto.LoginRequest
+import com.electra.usuarios.dto.PreguntaRequest
+import com.electra.usuarios.dto.PreguntaResponse
 import com.electra.usuarios.dto.RegistroRequest
 import com.electra.usuarios.dto.RestablecerRequest
 import com.electra.usuarios.dto.UsuarioResponse
+import com.electra.usuarios.dto.VerificarRespuestaRequest
 import com.electra.usuarios.dto.aResponse
 import com.electra.usuarios.service.UsuarioService
 import io.swagger.v3.oas.annotations.Operation
@@ -17,15 +20,20 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 
-/** Acciones previas a tener sesión: crear cuenta, iniciar sesión y recuperar la contraseña. */
+/**
+ * Acciones previas a tener sesión: crear cuenta, iniciar sesión y recuperar la contraseña.
+ *
+ * Recuperar la contraseña tiene dos pasos: (1) pedir la pregunta y verificar la respuesta,
+ * (2) enviar la contraseña nueva junto con la respuesta. Ninguna respuesta revela si la cuenta existe.
+ */
 @Tag(name = "Autenticación")
 @RestController
 @RequestMapping("/api/auth")
 class AuthController(private val servicio: UsuarioService) {
 
-    @Operation(summary = "Crear una cuenta")
+    @Operation(summary = "Crear una cuenta", description = "Incluye la pregunta y la respuesta de seguridad.")
     @ApiResponse(responseCode = "201", description = "Cuenta creada")
-    @ApiResponse(responseCode = "400", description = "Datos inválidos o rol desconocido")
+    @ApiResponse(responseCode = "400", description = "Datos inválidos, contraseña débil, pregunta o rol desconocido")
     @ApiResponse(responseCode = "409", description = "El usuario ya existe")
     @PostMapping("/registro")
     @ResponseStatus(HttpStatus.CREATED)
@@ -39,12 +47,32 @@ class AuthController(private val servicio: UsuarioService) {
     fun iniciarSesion(@Valid @RequestBody datos: LoginRequest): UsuarioResponse =
         servicio.iniciarSesion(datos.usuario, datos.contrasena).aResponse()
 
-    @Operation(summary = "Restablecer la contraseña olvidada")
+    @Operation(
+        summary = "Recuperación, paso 1: obtener la pregunta de seguridad",
+        description = "Si el usuario no existe se responde una pregunta señuelo, para no revelar qué cuentas existen."
+    )
+    @ApiResponse(responseCode = "200", description = "Pregunta de la cuenta")
+    @PostMapping("/recuperacion/pregunta")
+    fun pregunta(@Valid @RequestBody datos: PreguntaRequest): PreguntaResponse =
+        PreguntaResponse(servicio.preguntaDe(datos.usuario))
+
+    @Operation(summary = "Recuperación, paso 1: verificar la respuesta de seguridad")
+    @ApiResponse(responseCode = "204", description = "Respuesta correcta")
+    @ApiResponse(responseCode = "401", description = "No se pudo verificar; la cabecera X-Intentos-Restantes indica cuántos quedan")
+    @ApiResponse(responseCode = "429", description = "Bloqueado por intentos fallidos; Retry-After indica los segundos de espera")
+    @PostMapping("/recuperacion/verificar")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun verificar(@Valid @RequestBody datos: VerificarRespuestaRequest) =
+        servicio.verificarRespuesta(datos.usuario, datos.respuesta)
+
+    @Operation(summary = "Recuperación, paso 2: restablecer la contraseña")
     @ApiResponse(responseCode = "204", description = "Contraseña cambiada")
-    @ApiResponse(responseCode = "400", description = "El nombre no coincide")
-    @ApiResponse(responseCode = "404", description = "El usuario no existe")
+    @ApiResponse(responseCode = "400", description = "La contraseña nueva no cumple las reglas")
+    @ApiResponse(responseCode = "401", description = "No se pudo verificar la respuesta")
+    @ApiResponse(responseCode = "409", description = "La contraseña nueva es igual a la actual")
+    @ApiResponse(responseCode = "429", description = "Bloqueado por intentos fallidos")
     @PostMapping("/restablecer")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     fun restablecer(@Valid @RequestBody datos: RestablecerRequest) =
-        servicio.restablecer(datos.usuario, datos.nombre, datos.nueva)
+        servicio.restablecer(datos.usuario, datos.respuesta, datos.nueva)
 }

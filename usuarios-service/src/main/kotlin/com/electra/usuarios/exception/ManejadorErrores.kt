@@ -14,13 +14,15 @@ data class RespuestaError(
     val campos: Map<String, String> = emptyMap()
 )
 
-/** Convierte las excepciones en respuestas JSON con el código HTTP correcto (400, 401, 404, 409). */
+/** Convierte las excepciones en respuestas JSON con el código HTTP correcto (400, 401, 404, 409, 429). */
 @RestControllerAdvice
 class ManejadorErrores {
 
     @ExceptionHandler(ErrorNegocio::class)
     fun negocio(e: ErrorNegocio): ResponseEntity<RespuestaError> =
-        ResponseEntity.status(e.estado).body(RespuestaError(e.estado.value(), e.message.orEmpty()))
+        ResponseEntity.status(e.estado)
+            .headers { cabeceras -> e.cabeceras.forEach(cabeceras::set) }
+            .body(RespuestaError(e.estado.value(), e.message.orEmpty()))
 
     @ExceptionHandler(MethodArgumentNotValidException::class)
     fun validacion(e: MethodArgumentNotValidException): ResponseEntity<RespuestaError> {

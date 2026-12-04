@@ -1,6 +1,8 @@
 package com.electra.usuarios.controller
 
+import com.electra.usuarios.exception.Bloqueado
 import com.electra.usuarios.exception.Conflicto
+import com.electra.usuarios.exception.VerificacionFallida
 import com.electra.usuarios.exception.ManejadorErrores
 import com.electra.usuarios.exception.NoAutorizado
 import com.electra.usuarios.exception.NoEncontrado
@@ -17,6 +19,7 @@ import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers.header
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import org.springframework.test.web.servlet.setup.MockMvcBuilders
@@ -35,7 +38,8 @@ class UsuariosControllersTest {
 
     private val camila = Usuario(
         id = 1, usuario = "camila@duocuc.cl", nombre = "Camila Rojas",
-        hashContrasena = "hash", rol = Rol.TECNICO, creadaEn = 1_000
+        hashContrasena = "hash", rol = Rol.TECNICO, creadaEn = 1_000,
+        preguntaSeguridad = "¿Cuál fue el nombre de tu primera mascota?", hashRespuesta = "hash"
     )
 
     private fun json(texto: String) = texto.trimIndent()
@@ -48,12 +52,15 @@ class UsuariosControllersTest {
 
         mvc.perform(
             post("/api/auth/registro").contentType(MediaType.APPLICATION_JSON)
-                .content(json("""{"nombre":"Camila Rojas","usuario":"camila@duocuc.cl","contrasena":"123456"}"""))
+                .content(json("""{"nombre":"Camila Rojas","usuario":"camila@duocuc.cl","contrasena":"Segura#2026",
+                    "pregunta":"¿Cuál fue el nombre de tu primera mascota?","respuesta":"Firulais"}"""))
         )
             .andExpect(status().isCreated)
             .andExpect(jsonPath("$.usuario").value("camila@duocuc.cl"))
             .andExpect(jsonPath("$.rol").value("tecnico"))
+            .andExpect(jsonPath("$.tienePregunta").value(true))
             .andExpect(jsonPath("$.hashContrasena").doesNotExist())
+            .andExpect(jsonPath("$.hashRespuesta").doesNotExist())
     }
 
     @Test
@@ -64,7 +71,8 @@ class UsuariosControllersTest {
         )
             .andExpect(status().isBadRequest)
             .andExpect(jsonPath("$.campos.nombre").value("El nombre es obligatorio"))
-            .andExpect(jsonPath("$.campos.contrasena").value("La contraseña debe tener entre 6 y 64 caracteres"))
+            .andExpect(jsonPath("$.campos.contrasena").value("La contraseña debe tener entre 8 y 20 caracteres"))
+            .andExpect(jsonPath("$.campos.pregunta").value("La pregunta de seguridad es obligatoria"))
 
         verify(exactly = 0) { servicio.registrar(any()) }
     }
@@ -75,7 +83,8 @@ class UsuariosControllersTest {
 
         mvc.perform(
             post("/api/auth/registro").contentType(MediaType.APPLICATION_JSON)
-                .content(json("""{"nombre":"Ana","usuario":"ana","contrasena":"123456"}"""))
+                .content(json("""{"nombre":"Ana","usuario":"ana","contrasena":"Segura#2026",
+                    "pregunta":"¿Cuál fue tu primer trabajo?","respuesta":"Garzón"}"""))
         )
             .andExpect(status().isConflict)
             .andExpect(jsonPath("$.mensaje").value("Ya existe una cuenta con el usuario ana"))
@@ -104,14 +113,81 @@ class UsuariosControllersTest {
             .andExpect(jsonPath("$.mensaje").value("El cuerpo de la solicitud no es un JSON válido"))
     }
 
+    // ---------- /api/auth: recuperar contraseña ----------
+
     @Test
-    fun `POST restablecer responde 204`() {
-        justRun { servicio.restablecer("ana", "Ana", "nueva123") }
+    fun `POST recuperacion pregunta responde la pregunta de la cuenta`() {
+        every { servicio.preguntaDe("ana") } returns "¿Cuál fue tu primer trabajo?"
+
+        mvc.perform(
+            post("/api/auth/recuperacion/pregunta").contentType(MediaType.APPLICATION_JSON).content("""{"usuario":"ana"}""")
+        )
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.pregunta").value("¿Cuál fue tu primer trabajo?"))
+    }
+
+    @Test
+    fun `POST recuperacion verificar responde 204, 401 con intentos restantes o 429 con Retry-After`() {
+        justRun { servicio.verificarRespuesta("ana", "garzon") }
+        every { servicio.verificarRespuesta("ana", "mala") } throws VerificacionFallida(3)
+        every { servicio.verificarRespuesta("ana", "otra") } throws Bloqueado(900)
+
+        fun verificar(respuesta: String) = mvc.perform(
+            post("/api/auth/recuperacion/verificar").contentType(MediaType.APPLICATION_JSON)
+                .content("""{"usuario":"ana","respuesta":"$respuesta"}""")
+        )
+
+        verificar("garzon").andExpect(status().isNoContent)
+        verificar("mala")
+            .andExpect(status().isUnauthorized)
+            .andExpect(header().string("X-Intentos-Restantes", "3"))
+            .andExpect(jsonPath("$.mensaje").value("No pudimos verificar tu identidad"))
+        verificar("otra")
+            .andExpect(status().isTooManyRequests)
+            .andExpect(header().string("Retry-After", "900"))
+    }
+
+    @Test
+    fun `POST restablecer responde 204 o 409 si la nueva es igual a la actual`() {
+        justRun { servicio.restablecer("ana", "garzon", "Nueva#2027x") }
+        every { servicio.restablecer("ana", "garzon", "Segura#2026") } throws
+            Conflicto("La nueva contraseña debe ser distinta de la actual")
 
         mvc.perform(
             post("/api/auth/restablecer").contentType(MediaType.APPLICATION_JSON)
-                .content(json("""{"usuario":"ana","nombre":"Ana","nueva":"nueva123"}"""))
+                .content(json("""{"usuario":"ana","respuesta":"garzon","nueva":"Nueva#2027x"}"""))
         ).andExpect(status().isNoContent)
+        mvc.perform(
+            post("/api/auth/restablecer").contentType(MediaType.APPLICATION_JSON)
+                .content(json("""{"usuario":"ana","respuesta":"garzon","nueva":"Segura#2026"}"""))
+        ).andExpect(status().isConflict)
+    }
+
+    @Test
+    fun `POST restablecer sin respuesta responde 400 sin llamar al servicio`() {
+        mvc.perform(
+            post("/api/auth/restablecer").contentType(MediaType.APPLICATION_JSON)
+                .content(json("""{"usuario":"ana","respuesta":"","nueva":"Nueva#2027x"}"""))
+        )
+            .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("$.campos.respuesta").value("La respuesta es obligatoria"))
+
+        verify(exactly = 0) { servicio.restablecer(any(), any(), any()) }
+    }
+
+    @Test
+    fun `PUT pregunta responde 204 o 401 segun la contraseña`() {
+        justRun { servicio.configurarPregunta("ana", "Segura#2026", "¿Cuál fue tu primer trabajo?", "Garzón") }
+        every { servicio.configurarPregunta("ana", "mala", any(), any()) } throws NoAutorizado("La contraseña no es correcta")
+
+        mvc.perform(
+            put("/api/usuarios/ana/pregunta").contentType(MediaType.APPLICATION_JSON)
+                .content("""{"contrasena":"Segura#2026","pregunta":"¿Cuál fue tu primer trabajo?","respuesta":"Garzón"}""")
+        ).andExpect(status().isNoContent)
+        mvc.perform(
+            put("/api/usuarios/ana/pregunta").contentType(MediaType.APPLICATION_JSON)
+                .content("""{"contrasena":"mala","pregunta":"¿Cuál fue tu primer trabajo?","respuesta":"Garzón"}""")
+        ).andExpect(status().isUnauthorized)
     }
 
     // ---------- /api/usuarios ----------

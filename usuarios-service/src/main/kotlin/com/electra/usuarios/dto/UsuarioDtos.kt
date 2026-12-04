@@ -18,11 +18,19 @@ data class RegistroRequest(
     val usuario: String,
 
     @field:NotBlank(message = "La contraseña es obligatoria")
-    @field:Size(min = 6, max = 64, message = "La contraseña debe tener entre 6 y 64 caracteres")
+    @field:Size(min = 8, max = 20, message = "La contraseña debe tener entre 8 y 20 caracteres")
     val contrasena: String,
 
     @field:Schema(description = "tecnico, supervisor o admin; si se omite queda como tecnico", example = "tecnico")
-    val rol: String? = null
+    val rol: String? = null,
+
+    @field:Schema(description = "Una de las preguntas del catálogo", example = "¿Cuál fue el nombre de tu primera mascota?")
+    @field:NotBlank(message = "La pregunta de seguridad es obligatoria")
+    val pregunta: String = "",
+
+    @field:NotBlank(message = "La respuesta de seguridad es obligatoria")
+    @field:Size(min = 3, max = 50, message = "La respuesta debe tener entre 3 y 50 caracteres")
+    val respuesta: String = ""
 )
 
 data class LoginRequest(
@@ -33,16 +41,33 @@ data class LoginRequest(
     val contrasena: String
 )
 
+/** Paso 1 de la recuperación: pedir la pregunta de seguridad de una cuenta. */
+data class PreguntaRequest(
+    @field:NotBlank(message = "El usuario es obligatorio")
+    val usuario: String
+)
+
+data class PreguntaResponse(val pregunta: String)
+
+/** Paso 1 de la recuperación: comprobar la respuesta sin cambiar nada todavía. */
+data class VerificarRespuestaRequest(
+    @field:NotBlank(message = "El usuario es obligatorio")
+    val usuario: String,
+
+    @field:NotBlank(message = "La respuesta es obligatoria")
+    val respuesta: String
+)
+
+/** Paso 2: la respuesta se vuelve a comprobar junto con la contraseña nueva (el servidor no guarda estado entre pasos). */
 data class RestablecerRequest(
     @field:NotBlank(message = "El usuario es obligatorio")
     val usuario: String,
 
-    @field:Schema(description = "Debe coincidir con el nombre registrado (comprobación de identidad)")
-    @field:NotBlank(message = "El nombre es obligatorio")
-    val nombre: String,
+    @field:NotBlank(message = "La respuesta es obligatoria")
+    val respuesta: String,
 
     @field:NotBlank(message = "La contraseña nueva es obligatoria")
-    @field:Size(min = 6, max = 64, message = "La contraseña debe tener entre 6 y 64 caracteres")
+    @field:Size(min = 8, max = 20, message = "La contraseña debe tener entre 8 y 20 caracteres")
     val nueva: String
 )
 
@@ -51,8 +76,21 @@ data class CambiarContrasenaRequest(
     val actual: String,
 
     @field:NotBlank(message = "La contraseña nueva es obligatoria")
-    @field:Size(min = 6, max = 64, message = "La contraseña debe tener entre 6 y 64 caracteres")
+    @field:Size(min = 8, max = 20, message = "La contraseña debe tener entre 8 y 20 caracteres")
     val nueva: String
+)
+
+/** Definir o cambiar la pregunta desde el perfil: exige la contraseña actual. */
+data class PreguntaSeguridadRequest(
+    @field:NotBlank(message = "La contraseña actual es obligatoria")
+    val contrasena: String,
+
+    @field:NotBlank(message = "La pregunta de seguridad es obligatoria")
+    val pregunta: String,
+
+    @field:NotBlank(message = "La respuesta de seguridad es obligatoria")
+    @field:Size(min = 3, max = 50, message = "La respuesta debe tener entre 3 y 50 caracteres")
+    val respuesta: String
 )
 
 data class NombreRequest(
@@ -79,7 +117,7 @@ data class AvatarDto(
     val foto: String? = null
 )
 
-/** Datos públicos de una cuenta: nunca incluye la contraseña ni su hash. */
+/** Datos públicos de una cuenta: nunca incluye la contraseña, la respuesta de seguridad ni sus hashes. */
 data class UsuarioResponse(
     val id: Long,
     val usuario: String,
@@ -94,7 +132,10 @@ data class UsuarioResponse(
     val avatar: AvatarDto,
 
     @field:Schema(description = "Creación de la cuenta en epoch milisegundos")
-    val creadaEn: Long
+    val creadaEn: Long,
+
+    @field:Schema(description = "true si la cuenta tiene pregunta de seguridad (sin ella no se puede recuperar la contraseña)")
+    val tienePregunta: Boolean
 )
 
 fun Usuario.aResponse() = UsuarioResponse(
@@ -104,5 +145,6 @@ fun Usuario.aResponse() = UsuarioResponse(
     rol = rol.clave,
     veRegistrosDeTodos = rol.veRegistrosDeTodos,
     avatar = AvatarDto(avatarColor, avatarFondo, avatarFoto),
-    creadaEn = creadaEn
+    creadaEn = creadaEn,
+    tienePregunta = tienePregunta
 )

@@ -69,7 +69,10 @@ flowchart LR
 **usuarios-service**
 - Las contraseñas se guardan cifradas con BCrypt, nunca en texto plano. Las respuestas no incluyen el hash.
 - El login da el mismo error si el usuario no existe o si la contraseña es incorrecta, para no revelar qué cuentas existen.
-- Para recuperar la contraseña se pide el usuario y el nombre registrado.
+- Recuperar la contraseña tiene dos pasos: se responde la **pregunta de seguridad** elegida al registrarse (la respuesta se guarda como hash BCrypt, sin mayúsculas ni tildes) y luego se envía la contraseña nueva junto con la respuesta.
+- Tras **5 respuestas incorrectas** seguidas, ese login queda bloqueado **15 minutos** (429 con `Retry-After`); cada fallo informa los intentos restantes en `X-Intentos-Restantes`.
+- Un usuario inexistente recibe una pregunta señuelo y los mismos errores, así la recuperación no revela qué cuentas existen.
+- Las contraseñas nuevas deben cumplir las mismas reglas que la app (8 a 20 caracteres, mayúscula, minúscula, número y carácter especial) y ser distintas de la actual (409).
 
 **pruebas-service**
 - Visibilidad: el técnico ve solo sus pruebas. Supervisor y administrador ven las de todos, desde que se creó su cuenta.
@@ -217,10 +220,12 @@ Todas las rutas se llaman a través del Gateway (`:8080`):
 |---|---|---|
 | POST | `/api/auth/registro` | Crear una cuenta (rol `tecnico` por defecto) |
 | POST | `/api/auth/login` | Iniciar sesión; devuelve los datos y el rol |
-| POST | `/api/auth/restablecer` | Recuperar la contraseña con usuario y nombre |
+| POST | `/api/auth/recuperacion/pregunta` | Recuperación, paso 1: pregunta de seguridad del usuario |
+| POST | `/api/auth/recuperacion/verificar` | Recuperación, paso 1: verificar la respuesta (204 · 401 · 429) |
+| POST | `/api/auth/restablecer` | Recuperación, paso 2: respuesta + contraseña nueva (204 · 401 · 409 · 429) |
 | GET | `/api/usuarios` | Listar las cuentas |
 | GET | `/api/usuarios/{usuario}` | Obtener una cuenta |
-| PUT | `/api/usuarios/{usuario}/nombre` · `/contrasena` · `/avatar` · `/rol` | Editar el perfil |
+| PUT | `/api/usuarios/{usuario}/nombre` · `/contrasena` · `/pregunta` · `/avatar` · `/rol` | Editar el perfil (la pregunta de seguridad exige la contraseña) |
 | POST | `/api/pruebas` | Registrar una prueba |
 | GET | `/api/pruebas?usuario=&equipo=` | Pruebas visibles para el usuario; con `equipo`, el historial |
 | GET | `/api/pruebas/equipos?usuario=` | Equipos con pruebas |

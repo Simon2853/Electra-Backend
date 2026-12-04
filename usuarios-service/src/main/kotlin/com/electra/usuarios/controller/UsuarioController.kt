@@ -3,6 +3,7 @@ package com.electra.usuarios.controller
 import com.electra.usuarios.dto.AvatarDto
 import com.electra.usuarios.dto.CambiarContrasenaRequest
 import com.electra.usuarios.dto.NombreRequest
+import com.electra.usuarios.dto.PreguntaSeguridadRequest
 import com.electra.usuarios.dto.RolRequest
 import com.electra.usuarios.dto.UsuarioResponse
 import com.electra.usuarios.dto.aResponse
@@ -47,11 +48,22 @@ class UsuarioController(private val servicio: UsuarioService) {
 
     @Operation(summary = "Cambiar la contraseña conociendo la actual")
     @ApiResponse(responseCode = "204", description = "Contraseña cambiada")
+    @ApiResponse(responseCode = "400", description = "La contraseña nueva no cumple las reglas")
     @ApiResponse(responseCode = "401", description = "La contraseña actual no es correcta")
+    @ApiResponse(responseCode = "409", description = "La contraseña nueva es igual a la actual")
     @PutMapping("/{usuario}/contrasena")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     fun cambiarContrasena(@PathVariable usuario: String, @Valid @RequestBody datos: CambiarContrasenaRequest) =
         servicio.cambiarContrasena(usuario, datos.actual, datos.nueva)
+
+    @Operation(summary = "Definir o cambiar la pregunta de seguridad", description = "Requiere la contraseña actual.")
+    @ApiResponse(responseCode = "204", description = "Pregunta guardada")
+    @ApiResponse(responseCode = "400", description = "Pregunta fuera del catálogo o respuesta muy corta")
+    @ApiResponse(responseCode = "401", description = "La contraseña no es correcta")
+    @PutMapping("/{usuario}/pregunta")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun configurarPregunta(@PathVariable usuario: String, @Valid @RequestBody datos: PreguntaSeguridadRequest) =
+        servicio.configurarPregunta(usuario, datos.contrasena, datos.pregunta, datos.respuesta)
 
     @Operation(summary = "Cambiar el avatar (colores y foto de perfil)")
     @PutMapping("/{usuario}/avatar")

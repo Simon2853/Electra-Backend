@@ -43,5 +43,15 @@ class Usuario(
 
     /** Creación de la cuenta (epoch ms): la app lo usa para decidir qué registros ve cada rol. */
     @Column(name = "creada_en", nullable = false)
-    var creadaEn: Long = System.currentTimeMillis()
-)
+    var creadaEn: Long = System.currentTimeMillis(),
+
+    /** Pregunta para recuperar la contraseña. Null en cuentas creadas antes de esta función. */
+    @Column(name = "pregunta_seguridad", length = 150)
+    var preguntaSeguridad: String? = null,
+
+    /** Hash BCrypt de la respuesta normalizada (sin mayúsculas ni tildes); nunca la respuesta en texto plano. */
+    @Column(name = "hash_respuesta")
+    var hashRespuesta: String? = null
+) {
+    val tienePregunta: Boolean get() = preguntaSeguridad != null && hashRespuesta != null
+}
