@@ -4,9 +4,13 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
-// Lo que la app envía (Request) y recibe (Response). Las validaciones se revisan antes de llegar
-// al servicio; si fallan se responde 400 con el error de cada campo.
-
+/**
+ * Datos para crear una cuenta. Las validaciones se revisan antes de llegar al servicio; si fallan se
+ * responde 400 con el error de cada campo.
+ *
+ * No trae rol: toda cuenta nueva parte como técnico y solo un administrador puede cambiarlo
+ * (PUT /api/usuarios/{usuario}/rol). Si un cliente igual envía "rol", se ignora.
+ */
 public record RegistroRequest(
         @NotBlank(message = "El nombre es obligatorio")
         @Size(max = 100, message = "El nombre admite hasta 100 caracteres")
@@ -19,9 +23,6 @@ public record RegistroRequest(
         @NotBlank(message = "La contraseña es obligatoria")
         @Size(min = 8, max = 20, message = "La contraseña debe tener entre 8 y 20 caracteres")
         String contrasena,
-
-        @Schema(description = "tecnico, supervisor o admin; si se omite queda como tecnico", example = "tecnico")
-        String rol,
 
         @Schema(description = "Una de las preguntas del catálogo", example = "¿Cuál fue el nombre de tu primera mascota?")
         @NotBlank(message = "La pregunta de seguridad es obligatoria")

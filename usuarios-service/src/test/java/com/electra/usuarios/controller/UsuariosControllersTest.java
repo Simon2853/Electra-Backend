@@ -20,6 +20,7 @@ import com.electra.usuarios.exception.Conflicto;
 import com.electra.usuarios.exception.ManejadorErrores;
 import com.electra.usuarios.exception.NoAutorizado;
 import com.electra.usuarios.exception.NoEncontrado;
+import com.electra.usuarios.exception.Prohibido;
 import com.electra.usuarios.exception.VerificacionFallida;
 import com.electra.usuarios.model.Rol;
 import com.electra.usuarios.model.Usuario;
@@ -237,18 +238,46 @@ class UsuariosControllersTest {
     }
 
     @Test
-    @DisplayName("PUT nombre, avatar y rol devuelven la cuenta actualizada")
+    @DisplayName("PUT nombre y avatar devuelven la cuenta actualizada")
     void actualizarPerfil() throws Exception {
         when(servicio.actualizarNombre("ana", "Ana María")).thenReturn(camila);
         when(servicio.actualizarAvatar(eq("ana"), any())).thenReturn(camila);
-        when(servicio.actualizarRol("ana", "admin")).thenReturn(camila);
 
         enviarPut("/api/usuarios/ana/nombre", """
                 {"nombre":"Ana María"}""").andExpect(status().isOk());
         enviarPut("/api/usuarios/ana/avatar", """
                 {"color":"#FFF","fondo":"#000"}""").andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("PUT rol lo hace un administrador; otro rol responde 403 y sin solicitante 400")
+    void cambiarRol() throws Exception {
+        when(servicio.actualizarRol("ana", "supervisor", "admin")).thenReturn(camila);
+        when(servicio.actualizarRol("ana", "admin", "ana"))
+                .thenThrow(new Prohibido("Solo un administrador puede cambiar roles"));
+
         enviarPut("/api/usuarios/ana/rol", """
-                {"rol":"admin"}""").andExpect(status().isOk());
+                {"rol":"supervisor","solicitante":"admin"}""").andExpect(status().isOk());
+        enviarPut("/api/usuarios/ana/rol", """
+                {"rol":"admin","solicitante":"ana"}""")
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.mensaje").value("Solo un administrador puede cambiar roles"));
+        enviarPut("/api/usuarios/ana/rol", """
+                {"rol":"admin"}""")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.campos.solicitante").value("El solicitante es obligatorio"));
+    }
+
+    @Test
+    @DisplayName("POST registro con un rol en el cuerpo lo ignora: no llega al servicio")
+    void registroIgnoraRol() throws Exception {
+        when(servicio.registrar(any())).thenReturn(camila);
+
+        enviarPost("/api/auth/registro", """
+                {"nombre":"Ana","usuario":"ana","contrasena":"Segura#2026","rol":"admin",
+                 "pregunta":"¿Cuál fue tu primer trabajo?","respuesta":"Garzón"}""")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.rol").value("tecnico"));
     }
 
     @Test

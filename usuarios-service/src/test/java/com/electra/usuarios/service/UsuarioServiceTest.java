@@ -20,6 +20,7 @@ import com.electra.usuarios.exception.Bloqueado;
 import com.electra.usuarios.exception.Conflicto;
 import com.electra.usuarios.exception.NoAutorizado;
 import com.electra.usuarios.exception.NoEncontrado;
+import com.electra.usuarios.exception.Prohibido;
 import com.electra.usuarios.exception.SolicitudInvalida;
 import com.electra.usuarios.exception.VerificacionFallida;
 import com.electra.usuarios.model.PreguntasSeguridad;
@@ -69,8 +70,8 @@ class UsuarioServiceTest {
         when(repositorio.findByUsuario(cuenta.getUsuario())).thenReturn(Optional.of(cuenta));
     }
 
-    private static RegistroRequest registro(String usuario, String contrasena, String rol, String pregunta) {
-        return new RegistroRequest("Ana", usuario, contrasena, rol, pregunta, "Firulais");
+    private static RegistroRequest registro(String usuario, String contrasena, String pregunta) {
+        return new RegistroRequest("Ana", usuario, contrasena, pregunta, "Firulais");
     }
 
     @BeforeEach
@@ -88,7 +89,7 @@ class UsuarioServiceTest {
         when(repositorio.existsByUsuario(CAMILA)).thenReturn(false);
         ArgumentCaptor<Usuario> guardado = ArgumentCaptor.forClass(Usuario.class);
 
-        servicio.registrar(new RegistroRequest(" Camila Rojas ", " camila@duocuc.cl ", "Segura#2026", null, MASCOTA, "  Firuláis "));
+        servicio.registrar(new RegistroRequest(" Camila Rojas ", " camila@duocuc.cl ", "Segura#2026", MASCOTA, "  Firuláis "));
 
         verify(repositorio).save(guardado.capture());
         Usuario u = guardado.getValue();
@@ -105,11 +106,11 @@ class UsuarioServiceTest {
     }
 
     @Test
-    @DisplayName("registrar respeta el rol indicado")
-    void registrarRespetaElRol() {
+    @DisplayName("registrar crea siempre la cuenta como técnico: el rol no se elige al registrarse")
+    void registrarSiempreComoTecnico() {
         when(repositorio.existsByUsuario(anyString())).thenReturn(false);
 
-        assertEquals(Rol.SUPERVISOR, servicio.registrar(registro("ana", "Segura#2026", "supervisor", MASCOTA)).getRol());
+        assertEquals(Rol.TECNICO, servicio.registrar(registro("ana", "Segura#2026", MASCOTA)).getRol());
     }
 
     @Test
@@ -117,19 +118,18 @@ class UsuarioServiceTest {
     void registrarRechazaRepetido() {
         when(repositorio.existsByUsuario(CAMILA)).thenReturn(true);
 
-        assertThrows(Conflicto.class, () -> servicio.registrar(registro(CAMILA, "Segura#2026", null, MASCOTA)));
+        assertThrows(Conflicto.class, () -> servicio.registrar(registro(CAMILA, "Segura#2026", MASCOTA)));
         verify(repositorio, never()).save(any());
     }
 
     @Test
-    @DisplayName("registrar rechaza un rol desconocido, una pregunta fuera del catálogo y una contraseña débil")
+    @DisplayName("registrar rechaza una pregunta fuera del catálogo y una contraseña débil")
     void registrarRechazaDatosInvalidos() {
         when(repositorio.existsByUsuario(anyString())).thenReturn(false);
 
-        assertThrows(SolicitudInvalida.class, () -> servicio.registrar(registro("ana", "Segura#2026", "jefe", MASCOTA)));
-        assertThrows(SolicitudInvalida.class, () -> servicio.registrar(registro("ana", "Segura#2026", null, "¿Color favorito?")));
+        assertThrows(SolicitudInvalida.class, () -> servicio.registrar(registro("ana", "Segura#2026", "¿Color favorito?")));
         SolicitudInvalida debil = assertThrows(SolicitudInvalida.class,
-                () -> servicio.registrar(registro("ana", "segura2026", null, MASCOTA)));
+                () -> servicio.registrar(registro("ana", "segura2026", MASCOTA)));
         assertEquals("La contraseña debe incluir al menos una letra mayúscula", debil.getMessage());
         verify(repositorio, never()).save(any());
     }
@@ -378,13 +378,43 @@ class UsuarioServiceTest {
         assertEquals("http://foto", actualizado.getAvatarFoto());
     }
 
+    private Usuario admin() {
+        Usuario admin = cuenta("admin@duocuc.cl", "Admin", MASCOTA, "x");
+        admin.setRol(Rol.ADMINISTRADOR);
+        existe(admin);
+        return admin;
+    }
+
     @Test
-    @DisplayName("actualizarRol cambia el rol y rechaza claves desconocidas")
-    void actualizarRol() {
+    @DisplayName("un administrador cambia el rol de otra cuenta y se rechazan claves desconocidas")
+    void adminCambiaRol() {
+        admin();
         existe(cuenta());
 
-        assertEquals(Rol.ADMINISTRADOR, servicio.actualizarRol(CAMILA, "admin").getRol());
-        assertThrows(SolicitudInvalida.class, () -> servicio.actualizarRol(CAMILA, "root"));
+        assertEquals(Rol.SUPERVISOR, servicio.actualizarRol(CAMILA, "supervisor", " admin@duocuc.cl ").getRol());
+        assertThrows(SolicitudInvalida.class, () -> servicio.actualizarRol(CAMILA, "root", "admin@duocuc.cl"));
+    }
+
+    @Test
+    @DisplayName("quien no es administrador, o no existe, no puede cambiar roles (ni el suyo)")
+    void noAdminNoCambiaRoles() {
+        Usuario camila = cuenta();
+        existe(camila);
+        when(repositorio.findByUsuario("nadie")).thenReturn(Optional.empty());
+
+        Prohibido propio = assertThrows(Prohibido.class, () -> servicio.actualizarRol(CAMILA, "admin", CAMILA));
+        assertEquals("Solo un administrador puede cambiar roles", propio.getMessage());
+        assertThrows(Prohibido.class, () -> servicio.actualizarRol(CAMILA, "admin", "nadie"));
+        assertEquals(Rol.TECNICO, camila.getRol());
+    }
+
+    @Test
+    @DisplayName("un administrador no puede cambiar su propio rol: siempre queda al menos uno")
+    void adminNoCambiaSuRol() {
+        Usuario admin = admin();
+
+        assertThrows(Conflicto.class, () -> servicio.actualizarRol("admin@duocuc.cl", "tecnico", "admin@duocuc.cl"));
+        assertEquals(Rol.ADMINISTRADOR, admin.getRol());
     }
 
     // ---------- reglas de apoyo ----------

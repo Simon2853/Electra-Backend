@@ -61,6 +61,7 @@ flowchart LR
 - **Una base de datos por servicio.** No hay tablas compartidas ni llaves foráneas entre servicios. Por eso `creadoPor` es texto (el login), y cuando un servicio necesita datos de un usuario se los pide a `usuarios-service` con Feign.
 - **Los servicios se buscan por nombre, no por IP.** Gateway y Feign usan `lb://usuarios-service`, y Eureka les dice la dirección. Si un servicio cambia de puerto o se levantan dos copias, nada más cambia.
 - **Los permisos los valida el servidor.** La app oculta los botones según el rol, pero el servidor también lo comprueba. Así, quien llame directo a la API no puede saltarse las reglas.
+- **Nadie elige su rol al registrarse.** Toda cuenta nueva es técnico; solo un administrador cambia roles, y nunca el suyo (así siempre queda al menos uno). El primer administrador lo crea `usuarios-service` al arrancar si no existe ninguno: `admin@demo.cl` / `Admin#2026` (se cambian con las variables `ELECTRA_ADMIN_USUARIO` y `ELECTRA_ADMIN_CONTRASENA`).
 - **Errores uniformes.** Todos los servicios responden `{"estado", "mensaje", "campos"}` con el código HTTP correcto: 400 datos inválidos, 401 credenciales, 403 sin permiso, 404 no existe, 409 choca con el estado, 413/415 imagen inválida, 503 otro servicio caído.
 - **Tolerancia a fallas.** Si `usuarios-service` está caído, los demás responden 503 con un mensaje claro en vez de caerse.
 
@@ -218,14 +219,15 @@ Todas las rutas se llaman a través del Gateway (`:8080`):
 
 | Método | Ruta | Descripción |
 |---|---|---|
-| POST | `/api/auth/registro` | Crear una cuenta (rol `tecnico` por defecto) |
+| POST | `/api/auth/registro` | Crear una cuenta (siempre con rol `tecnico`; un `rol` en el cuerpo se ignora) |
 | POST | `/api/auth/login` | Iniciar sesión; devuelve los datos y el rol |
 | POST | `/api/auth/recuperacion/pregunta` | Recuperación, paso 1: pregunta de seguridad del usuario |
 | POST | `/api/auth/recuperacion/verificar` | Recuperación, paso 1: verificar la respuesta (204 · 401 · 429) |
 | POST | `/api/auth/restablecer` | Recuperación, paso 2: respuesta + contraseña nueva (204 · 401 · 409 · 429) |
 | GET | `/api/usuarios` | Listar las cuentas |
 | GET | `/api/usuarios/{usuario}` | Obtener una cuenta |
-| PUT | `/api/usuarios/{usuario}/nombre` · `/contrasena` · `/pregunta` · `/avatar` · `/rol` | Editar el perfil (la pregunta de seguridad exige la contraseña) |
+| PUT | `/api/usuarios/{usuario}/nombre` · `/contrasena` · `/pregunta` · `/avatar` | Editar el perfil (la pregunta de seguridad exige la contraseña) |
+| PUT | `/api/usuarios/{usuario}/rol` | Cambiar el rol: el cuerpo lleva `solicitante`, que debe ser administrador (403 si no lo es, 409 si es su propia cuenta) |
 | POST | `/api/pruebas` | Registrar una prueba |
 | GET | `/api/pruebas?usuario=&equipo=` | Pruebas visibles para el usuario; con `equipo`, el historial |
 | GET | `/api/pruebas/equipos?usuario=` | Equipos con pruebas |
@@ -256,7 +258,7 @@ El informe de JaCoCo queda en `target/site/jacoco/index.html`.
 
 | Servicio | Pruebas | Cobertura de líneas |
 |---|---|---|
-| usuarios-service | 48 | 95,1 % |
+| usuarios-service | 54 | 95,6 % |
 | pruebas-service | 29 | 95,4 % |
 | protocolos-service | 31 | 96,2 % |
 | archivos-service | 23 | 91,1 % |

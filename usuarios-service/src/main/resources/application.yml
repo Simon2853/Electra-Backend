@@ -23,3 +23,11 @@ eureka:
 springdoc:
   swagger-ui:
     path: /swagger-ui.html
+
+# Primer administrador: se crea al arrancar solo si no existe ninguno (ver config/AdminInicial).
+# Nadie puede registrarse como administrador; este es quien asigna los roles desde la app.
+electra:
+  admin-inicial:
+    usuario: ${ELECTRA_ADMIN_USUARIO:admin@demo.cl}
+    nombre: Administrador Electra
+    contrasena: ${ELECTRA_ADMIN_CONTRASENA:Admin#2026}

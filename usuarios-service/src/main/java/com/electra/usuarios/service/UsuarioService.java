@@ -6,6 +6,7 @@ import com.electra.usuarios.exception.Bloqueado;
 import com.electra.usuarios.exception.Conflicto;
 import com.electra.usuarios.exception.NoAutorizado;
 import com.electra.usuarios.exception.NoEncontrado;
+import com.electra.usuarios.exception.Prohibido;
 import com.electra.usuarios.exception.SolicitudInvalida;
 import com.electra.usuarios.exception.VerificacionFallida;
 import com.electra.usuarios.model.PreguntasSeguridad;
@@ -53,15 +54,15 @@ public class UsuarioService {
         this.reloj = reloj;
     }
 
+    /** Crea la cuenta siempre como técnico: el rol no se elige al registrarse (ver {@link #actualizarRol}). */
     public Usuario registrar(RegistroRequest datos) {
         String login = datos.usuario().trim();
         if (repositorio.existsByUsuario(login)) {
             throw new Conflicto("Ya existe una cuenta con el usuario " + login);
         }
-        Rol rol = datos.rol() == null || datos.rol().isBlank() ? Rol.POR_DEFECTO : rolValido(datos.rol());
         ReglasContrasena.exigir(datos.contrasena());
 
-        Usuario nuevo = new Usuario(login, datos.nombre().trim(), cifrador.encode(datos.contrasena()), rol);
+        Usuario nuevo = new Usuario(login, datos.nombre().trim(), cifrador.encode(datos.contrasena()), Rol.POR_DEFECTO);
         nuevo.setCreadaEn(reloj.getAsLong());
         nuevo.setPreguntaSeguridad(preguntaValida(datos.pregunta()));
         nuevo.setHashRespuesta(cifrarRespuesta(datos.respuesta()));
@@ -192,7 +193,20 @@ public class UsuarioService {
         return cuenta;
     }
 
-    public Usuario actualizarRol(String usuario, String clave) {
+    /**
+     * Solo un administrador cambia roles, y nunca el suyo: así nadie se da más permisos a sí mismo
+     * y siempre queda al menos un administrador. Quien no existe se trata igual que quien no es admin.
+     */
+    public Usuario actualizarRol(String usuario, String clave, String solicitante) {
+        boolean esAdmin = repositorio.findByUsuario(solicitante.trim())
+                .map(cuenta -> cuenta.getRol() == Rol.ADMINISTRADOR)
+                .orElse(false);
+        if (!esAdmin) {
+            throw new Prohibido("Solo un administrador puede cambiar roles");
+        }
+        if (usuario.trim().equals(solicitante.trim())) {
+            throw new Conflicto("Un administrador no puede cambiar su propio rol");
+        }
         Rol rol = rolValido(clave);
         Usuario cuenta = buscar(usuario);
         cuenta.setRol(rol);

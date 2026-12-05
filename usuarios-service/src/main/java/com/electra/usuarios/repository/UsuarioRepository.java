@@ -1,5 +1,6 @@
 package com.electra.usuarios.repository;
 
+import com.electra.usuarios.model.Rol;
 import com.electra.usuarios.model.Usuario;
 import java.util.List;
 import java.util.Optional;
@@ -13,4 +14,6 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
     boolean existsByUsuario(String usuario);
 
     List<Usuario> findAllByOrderByNombreAsc();
+
+    boolean existsByRol(Rol rol);
 }

@@ -36,9 +36,9 @@ public class AuthController {
         this.servicio = servicio;
     }
 
-    @Operation(summary = "Crear una cuenta", description = "Incluye la pregunta y la respuesta de seguridad.")
+    @Operation(summary = "Crear una cuenta", description = "Incluye la pregunta y la respuesta de seguridad. La cuenta se crea siempre con rol técnico.")
     @ApiResponse(responseCode = "201", description = "Cuenta creada")
-    @ApiResponse(responseCode = "400", description = "Datos inválidos, contraseña débil, pregunta o rol desconocido")
+    @ApiResponse(responseCode = "400", description = "Datos inválidos, contraseña débil o pregunta desconocida")
     @ApiResponse(responseCode = "409", description = "El usuario ya existe")
     @PostMapping("/registro")
     @ResponseStatus(HttpStatus.CREATED)

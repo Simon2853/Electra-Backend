@@ -84,10 +84,12 @@ public class UsuarioController {
         return UsuarioResponse.de(servicio.actualizarAvatar(usuario, avatar));
     }
 
-    @Operation(summary = "Cambiar el rol", description = "En la app solo el administrador ve esta opción.")
-    @ApiResponse(responseCode = "400", description = "Rol desconocido")
+    @Operation(summary = "Cambiar el rol", description = "Solo un administrador, y nunca sobre su propia cuenta.")
+    @ApiResponse(responseCode = "400", description = "Rol desconocido o falta el solicitante")
+    @ApiResponse(responseCode = "403", description = "El solicitante no es administrador")
+    @ApiResponse(responseCode = "409", description = "El administrador intentó cambiar su propio rol")
     @PutMapping("/{usuario}/rol")
     public UsuarioResponse actualizarRol(@PathVariable String usuario, @Valid @RequestBody RolRequest datos) {
-        return UsuarioResponse.de(servicio.actualizarRol(usuario, datos.rol()));
+        return UsuarioResponse.de(servicio.actualizarRol(usuario, datos.rol(), datos.solicitante()));
     }
 }
