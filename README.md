@@ -2,7 +2,7 @@
 
 Microservicios de **Electra**, la app de Android para registrar pruebas eléctricas en terreno y los protocolos que las formalizan. La app ([repositorio Electra](https://github.com/Simon2853/Electra)) consume estos servicios con Retrofit a través del API Gateway.
 
-**Tecnologías:** Kotlin · Spring Boot 4.1.3 · Spring Cloud 2025.1.4 (Eureka, Gateway, OpenFeign) · Spring Data JPA · MySQL 8 (Laragon) · springdoc-openapi (Swagger) · JUnit 5 + MockK · JaCoCo · Maven
+**Tecnologías:** Java 21 · Spring Boot 4.1.3 · Spring Cloud 2025.1.4 (Eureka, Gateway, OpenFeign) · Spring Data JPA · MySQL 8 (Laragon) · springdoc-openapi (Swagger) · JUnit 5 + Mockito · JaCoCo · Maven
 
 ## Integrantes
 
@@ -245,7 +245,7 @@ Todas las rutas se llaman a través del Gateway (`:8080`):
 
 ## Pruebas unitarias y cobertura
 
-Cada servicio de negocio tiene pruebas de **modelo**, **servicio** (con repositorio y Feign simulados con MockK) y **controlador** (MockMvc, sin servidor ni base de datos). No necesitan MySQL ni otros servicios corriendo.
+Cada servicio de negocio tiene pruebas de **modelo**, **servicio** (con repositorio y Feign simulados con Mockito) y **controlador** (MockMvc, sin servidor ni base de datos). No necesitan MySQL ni otros servicios corriendo.
 
 ```powershell
 cd usuarios-service
@@ -256,17 +256,17 @@ El informe de JaCoCo queda en `target/site/jacoco/index.html`.
 
 | Servicio | Pruebas | Cobertura de líneas |
 |---|---|---|
-| usuarios-service | 29 | 94,6 % |
-| pruebas-service | 28 | 95,1 % |
-| protocolos-service | 30 | 95,1 % |
-| archivos-service | 23 | 93,6 % |
+| usuarios-service | 48 | 95,1 % |
+| pruebas-service | 29 | 95,4 % |
+| protocolos-service | 31 | 96,2 % |
+| archivos-service | 23 | 91,1 % |
 
 En la cobertura se excluyen solo las clases `*Application` (el `main` que arranca Spring), porque no tienen lógica.
 
 ## Estructura de cada servicio
 
 ```
-src/main/kotlin/com/electra/<servicio>/
+src/main/java/com/electra/<servicio>/
 ├── controller/   endpoints REST (traducen HTTP ↔ servicio)
 ├── service/      reglas de negocio
 ├── repository/   acceso a MySQL con Spring Data JPA
