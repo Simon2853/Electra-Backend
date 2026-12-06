@@ -100,6 +100,30 @@ flowchart LR
 - **MySQL 8 en el puerto 3306,** usuario `root` sin contraseña (lo que trae Laragon por defecto). Las bases de datos se crean solas al arrancar cada servicio.
 - Maven **no** hace falta instalarlo: cada servicio trae `mvnw`.
 
+## Script de base de datos y datos de demostración
+
+[`scripts/electra_bd_y_datos_demo.sql`](scripts/electra_bd_y_datos_demo.sql) crea las 4 bases (`electra_usuarios`,
+`electra_pruebas`, `electra_protocolos` y `electra_archivos`) con sus tablas y carga datos de ejemplo para la demo:
+
+- **4 cuentas, una por rol:** `tec@demo.cl` / `123456` (técnico), `sup@demo.cl` / `123456` (supervisor),
+  `admin@demo.cl` / `Admin#2026` (administrador) y `aud@demo.cl` / `Auditor#2026` (auditor / cliente).
+  Las contraseñas se guardan como hash BCrypt.
+- **8 pruebas eléctricas** de 5 equipos (TR-001 tiene 4, para ver el historial comparable) y una rechazada.
+- **4 protocolos:** 2 formalizados y 2 registrados en terreno.
+
+Ejecutarlo **antes de levantar los servicios**, con MySQL encendido, desde la raíz de este repositorio en la
+**Terminal de Laragon** (botón _Terminal_, ya trae `mysql`) o en **CMD**:
+
+```bat
+mysql -uroot --default-character-set=utf8mb4 < scripts\electra_bd_y_datos_demo.sql
+```
+
+En PowerShell, que no admite `<`, usar `cmd /c "mysql -uroot --default-character-set=utf8mb4 < scripts\electra_bd_y_datos_demo.sql"`.
+Si `mysql` no se reconoce, usar la ruta completa, por ejemplo `C:\laragon\bin\mysql\mysql-8.4.3-winx64\bin\mysql.exe`.
+
+Se puede ejecutar más de una vez sin duplicar datos. No es obligatorio: sin él, cada servicio crea su base vacía
+al arrancar y `usuarios-service` crea solo la cuenta `admin@demo.cl`.
+
 ## Cómo levantarlo
 
 ### Opción rápida: `iniciar-todo.cmd`
