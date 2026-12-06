@@ -10,6 +10,15 @@ Microservicios de **Electra**, la app de Android para registrar pruebas eléctri
 |---|---|
 | **Simón Muñoz** | Proyecto individual: diseño, desarrollo de la app Android y de los microservicios, pruebas y documentación. |
 
+### Commits por persona
+
+| Repositorio | Autor (GitHub) | Commits |
+|---|---|---:|
+| [Electra-Backend](https://github.com/Simon2853/Electra-Backend/commits/main) (microservicios) | Simón Muñoz (`Simon2853`) | 22 |
+| [Electra](https://github.com/Simon2853/Electra/commits/main) (app Android) | Simón Muñoz (`Simon2853`) | 40 |
+
+Al ser un proyecto individual, todos los commits son del mismo autor (`git shortlog -sn` en cada repositorio).
+
 ## Funcionalidades
 
 - **usuarios-service:** registro e inicio de sesión, contraseñas cifradas con BCrypt, recuperar y cambiar contraseña, editar perfil y avatar, y roles (técnico, supervisor, auditor y administrador).
