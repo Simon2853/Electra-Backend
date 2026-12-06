@@ -14,6 +14,14 @@ spring:
     hibernate:
       ddl-auto: update
     open-in-view: false
+  cloud:
+    openfeign:
+      client:
+        config:
+          # Si un servicio no responde a tiempo, se corta, se deshace lo cambiado y se responde 503.
+          default:
+            connect-timeout: 3000
+            read-timeout: 5000
 
 eureka:
   client:

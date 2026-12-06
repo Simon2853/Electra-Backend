@@ -216,4 +216,13 @@ class ProtocoloServiceTest {
         verify(repositorio).delete(ajeno);
         verify(repositorio, times(2)).delete(any());
     }
+
+    @Test
+    @DisplayName("renombrar usuario cambia quién creó y quién formalizó")
+    void renombrarUsuario() {
+        when(repositorio.renombrarCreador("jefe@duocuc.cl", "nuevo@demo.cl")).thenReturn(1);
+        when(repositorio.renombrarFormalizador("jefe@duocuc.cl", "nuevo@demo.cl")).thenReturn(2);
+
+        assertEquals(3, servicio.renombrarUsuario(" jefe@duocuc.cl ", "nuevo@demo.cl"));
+    }
 }

@@ -189,4 +189,12 @@ class PruebaServiceTest {
         assertThrows(Prohibido.class, () -> servicio.eliminar(1, SUPERVISOR));
         verify(repositorio, never()).delete(any());
     }
+
+    @Test
+    @DisplayName("renombrar usuario mueve sus pruebas al login nuevo")
+    void renombrarUsuario() {
+        when(repositorio.renombrarCreador("tec@demo.cl", "nuevo@demo.cl")).thenReturn(4);
+
+        assertEquals(4, servicio.renombrarUsuario(" tec@demo.cl ", " nuevo@demo.cl "));
+    }
 }

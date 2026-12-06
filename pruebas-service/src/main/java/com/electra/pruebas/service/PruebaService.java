@@ -103,4 +103,9 @@ public class PruebaService {
         }
         repositorio.delete(prueba);
     }
+
+    /** Las pruebas de anterior pasan a nuevo (la cuenta cambió de login); devuelve cuántas cambiaron. */
+    public int renombrarUsuario(String anterior, String nuevo) {
+        return repositorio.renombrarCreador(anterior.trim(), nuevo.trim());
+    }
 }

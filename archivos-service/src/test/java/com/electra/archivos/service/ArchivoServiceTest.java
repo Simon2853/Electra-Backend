@@ -146,4 +146,12 @@ class ArchivoServiceTest {
         assertThrows(Prohibido.class, () -> servicio.eliminar("abc", "otro"));
         verify(repositorio, never()).delete(any(Archivo.class));
     }
+
+    @Test
+    @DisplayName("renombrar usuario mantiene sus fotos asociadas al login nuevo")
+    void renombrarUsuario() {
+        when(repositorio.renombrarAutor("tec@demo.cl", "nuevo@demo.cl")).thenReturn(2);
+
+        assertEquals(2, servicio.renombrarUsuario("tec@demo.cl", " nuevo@demo.cl"));
+    }
 }

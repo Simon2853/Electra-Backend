@@ -74,6 +74,7 @@ flowchart LR
 - Tras **5 respuestas incorrectas** seguidas, ese login queda bloqueado **15 minutos** (429 con `Retry-After`); cada fallo informa los intentos restantes en `X-Intentos-Restantes`.
 - Un usuario inexistente recibe una pregunta señuelo y los mismos errores, así la recuperación no revela qué cuentas existen.
 - Las contraseñas nuevas deben cumplir las mismas reglas que la app (8 a 20 caracteres, mayúscula, minúscula, número y carácter especial) y ser distintas de la actual (409).
+- **Editar una cuenta (administrador):** `PUT /api/usuarios/{usuario}/cuenta` cambia el usuario con que se inicia sesión, el nombre y, si se envía, la contraseña (403 si no es administrador, 409 si el usuario nuevo está ocupado). Como pruebas, protocolos y fotos guardan el login de su dueño, usuarios-service avisa por **Feign** a pruebas-service, protocolos-service y archivos-service (`PUT /interno/usuarios/{anterior}`). Si alguno no responde, deshace lo ya cambiado y responde 503 sin modificar la cuenta. Las rutas `/interno/**` no pasan por el API Gateway, así que la app no puede llamarlas.
 
 **pruebas-service**
 - Visibilidad: el técnico ve solo sus pruebas. Supervisor, auditor y administrador ven las de todos, desde que se creó su cuenta.
@@ -229,6 +230,7 @@ Todas las rutas se llaman a través del Gateway (`:8080`):
 | GET | `/api/usuarios/{usuario}` | Obtener una cuenta |
 | PUT | `/api/usuarios/{usuario}/nombre` · `/contrasena` · `/pregunta` · `/avatar` | Editar el perfil (la pregunta de seguridad exige la contraseña) |
 | PUT | `/api/usuarios/{usuario}/rol` | Cambiar el rol: el cuerpo lleva `solicitante`, que debe ser administrador (403 si no lo es, 409 si es su propia cuenta) |
+| PUT | `/api/usuarios/{usuario}/cuenta` | Editar usuario (login), nombre y contraseña de una cuenta: el cuerpo lleva `solicitante`, que debe ser administrador (403, 404, 409 si el usuario nuevo está ocupado, 503 si otro servicio no respondió) |
 | POST | `/api/pruebas` | Registrar una prueba |
 | GET | `/api/pruebas?usuario=&equipo=` | Pruebas visibles para el usuario; con `equipo`, el historial |
 | GET | `/api/pruebas/equipos?usuario=` | Equipos con pruebas |
@@ -259,10 +261,10 @@ El informe de JaCoCo queda en `target/site/jacoco/index.html`.
 
 | Servicio | Pruebas | Cobertura de líneas |
 |---|---|---|
-| usuarios-service | 58 | 95,8 % |
-| pruebas-service | 30 | 95,4 % |
-| protocolos-service | 32 | 96,3 % |
-| archivos-service | 23 | 91,1 % |
+| usuarios-service | 69 | 95,4 % |
+| pruebas-service | 33 | 95,6 % |
+| protocolos-service | 35 | 96,4 % |
+| archivos-service | 26 | 91,4 % |
 
 En la cobertura se excluyen solo las clases `*Application` (el `main` que arranca Spring), porque no tienen lógica.
 

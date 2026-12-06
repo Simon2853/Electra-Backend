@@ -150,4 +150,11 @@ public class ProtocoloService {
         }
         repositorio.delete(protocolo);
     }
+
+    /** Los protocolos creados o formalizados por anterior pasan a nuevo; devuelve cuántos cambiaron. */
+    public int renombrarUsuario(String anterior, String nuevo) {
+        String antes = anterior.trim();
+        String despues = nuevo.trim();
+        return repositorio.renombrarCreador(antes, despues) + repositorio.renombrarFormalizador(antes, despues);
+    }
 }

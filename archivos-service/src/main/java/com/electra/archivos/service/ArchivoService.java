@@ -108,4 +108,9 @@ public class ArchivoService {
         repositorio.delete(archivo);
         almacenamiento.eliminar(archivo.getNombreEnDisco());
     }
+
+    /** Las fotos subidas por anterior pasan a nuevo, así puede seguir eliminándolas; devuelve cuántas cambiaron. */
+    public int renombrarUsuario(String anterior, String nuevo) {
+        return repositorio.renombrarAutor(anterior.trim(), nuevo.trim());
+    }
 }
