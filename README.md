@@ -12,7 +12,7 @@ Microservicios de **Electra**, la app de Android para registrar pruebas eléctri
 
 ## Funcionalidades
 
-- **usuarios-service:** registro e inicio de sesión, contraseñas cifradas con BCrypt, recuperar y cambiar contraseña, editar perfil y avatar, y roles (técnico, supervisor y administrador).
+- **usuarios-service:** registro e inicio de sesión, contraseñas cifradas con BCrypt, recuperar y cambiar contraseña, editar perfil y avatar, y roles (técnico, supervisor, auditor y administrador).
 - **pruebas-service:** registrar pruebas eléctricas y consultar el historial por equipo. Cada usuario ve lo que le permite su rol (lo consulta a `usuarios-service` con Feign).
 - **protocolos-service:** crear protocolos con un número correlativo único, editar observaciones y formalizarlos (solo supervisor o administrador). Un protocolo formalizado ya no se modifica.
 - **archivos-service:** subir, mostrar y borrar las fotos de evidencia y de perfil, con validación del formato real de la imagen y un tamaño máximo de 5 MB.
@@ -61,7 +61,7 @@ flowchart LR
 - **Una base de datos por servicio.** No hay tablas compartidas ni llaves foráneas entre servicios. Por eso `creadoPor` es texto (el login), y cuando un servicio necesita datos de un usuario se los pide a `usuarios-service` con Feign.
 - **Los servicios se buscan por nombre, no por IP.** Gateway y Feign usan `lb://usuarios-service`, y Eureka les dice la dirección. Si un servicio cambia de puerto o se levantan dos copias, nada más cambia.
 - **Los permisos los valida el servidor.** La app oculta los botones según el rol, pero el servidor también lo comprueba. Así, quien llame directo a la API no puede saltarse las reglas.
-- **Nadie elige su rol al registrarse.** Toda cuenta nueva es técnico; solo un administrador cambia roles, y nunca el suyo (así siempre queda al menos uno). El primer administrador lo crea `usuarios-service` al arrancar si no existe ninguno: `admin@demo.cl` / `Admin#2026` (se cambian con las variables `ELECTRA_ADMIN_USUARIO` y `ELECTRA_ADMIN_CONTRASENA`).
+- **Nadie elige su rol al registrarse.** Toda cuenta nueva es técnico; solo un administrador cambia roles, y nunca el suyo (así siempre queda al menos uno). Los roles son `tecnico`, `supervisor`, `auditor` y `admin`; la columna `rol` es VARCHAR y, si una base antigua la tiene como ENUM, `usuarios-service` la convierte al arrancar. El primer administrador lo crea `usuarios-service` al arrancar si no existe ninguno: `admin@demo.cl` / `Admin#2026` (se cambian con las variables `ELECTRA_ADMIN_USUARIO` y `ELECTRA_ADMIN_CONTRASENA`).
 - **Errores uniformes.** Todos los servicios responden `{"estado", "mensaje", "campos"}` con el código HTTP correcto: 400 datos inválidos, 401 credenciales, 403 sin permiso, 404 no existe, 409 choca con el estado, 413/415 imagen inválida, 503 otro servicio caído.
 - **Tolerancia a fallas.** Si `usuarios-service` está caído, los demás responden 503 con un mensaje claro en vez de caerse.
 
@@ -76,13 +76,14 @@ flowchart LR
 - Las contraseñas nuevas deben cumplir las mismas reglas que la app (8 a 20 caracteres, mayúscula, minúscula, número y carácter especial) y ser distintas de la actual (409).
 
 **pruebas-service**
-- Visibilidad: el técnico ve solo sus pruebas. Supervisor y administrador ven las de todos, desde que se creó su cuenta.
-- El supervisor no registra pruebas (separación de funciones).
+- Visibilidad: el técnico ve solo sus pruebas. Supervisor, auditor y administrador ven las de todos, desde que se creó su cuenta.
+- Registran pruebas solo el técnico y el administrador: el supervisor no (separación de funciones) y el auditor tampoco (solo lectura).
 - Una prueba no se edita, porque es evidencia. Solo pueden eliminarla quien la registró o un administrador.
 
 **protocolos-service**
 - El número `#000123` sale del id `AUTO_INCREMENT` de MySQL, así que dos técnicos que guardan al mismo tiempo nunca obtienen el mismo número.
 - Crean protocolos el técnico y el administrador. Formalizan el supervisor y el administrador. Queda registrado quién formalizó y cuándo.
+- El auditor (cliente o inspector externo) es de solo lectura: ve todos los protocolos, pero no los crea, formaliza ni edita sus observaciones (403).
 - Un protocolo formalizado no se edita, no cambia de estado y no se elimina (409).
 
 **archivos-service**
@@ -258,9 +259,9 @@ El informe de JaCoCo queda en `target/site/jacoco/index.html`.
 
 | Servicio | Pruebas | Cobertura de líneas |
 |---|---|---|
-| usuarios-service | 54 | 95,6 % |
-| pruebas-service | 29 | 95,4 % |
-| protocolos-service | 31 | 96,2 % |
+| usuarios-service | 58 | 95,8 % |
+| pruebas-service | 30 | 95,4 % |
+| protocolos-service | 32 | 96,3 % |
 | archivos-service | 23 | 91,1 % |
 
 En la cobertura se excluyen solo las clases `*Application` (el `main` que arranca Spring), porque no tienen lógica.

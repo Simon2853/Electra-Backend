@@ -18,6 +18,7 @@ class RolTest {
         assertEquals(Optional.of(Rol.TECNICO), Rol.desdeClave("tecnico"));
         assertEquals(Optional.of(Rol.SUPERVISOR), Rol.desdeClave("supervisor"));
         assertEquals(Optional.of(Rol.ADMINISTRADOR), Rol.desdeClave("admin"));
+        assertEquals(Optional.of(Rol.AUDITOR), Rol.desdeClave("auditor"));
         assertTrue(Rol.desdeClave("jefe").isEmpty());
         assertTrue(Rol.desdeClave(null).isEmpty());
     }
@@ -28,6 +29,7 @@ class RolTest {
         assertFalse(Rol.TECNICO.veRegistrosDeTodos());
         assertTrue(Rol.SUPERVISOR.veRegistrosDeTodos());
         assertTrue(Rol.ADMINISTRADOR.veRegistrosDeTodos());
+        assertTrue(Rol.AUDITOR.veRegistrosDeTodos()); // consulta todo, aunque no modifique nada
     }
 
     @Test

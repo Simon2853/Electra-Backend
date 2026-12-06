@@ -8,6 +8,8 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 /** Tabla "usuarios" de la BD electra_usuarios. La contraseña nunca se guarda: solo su hash BCrypt. */
 @Entity
@@ -29,6 +31,8 @@ public class Usuario {
     private String hashContrasena;
 
     @Enumerated(EnumType.STRING)
+    // VARCHAR y no ENUM de MySQL: así agregar un rol nuevo no obliga a modificar la columna.
+    @JdbcTypeCode(SqlTypes.VARCHAR)
     @Column(nullable = false, length = 20)
     private Rol rol = Rol.POR_DEFECTO;
 

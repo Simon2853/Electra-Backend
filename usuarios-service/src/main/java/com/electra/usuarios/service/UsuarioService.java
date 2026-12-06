@@ -215,7 +215,7 @@ public class UsuarioService {
 
     private Rol rolValido(String clave) {
         return Rol.desdeClave(clave.trim()).orElseThrow(
-                () -> new SolicitudInvalida("Rol desconocido: " + clave + " (use tecnico, supervisor o admin)"));
+                () -> new SolicitudInvalida("Rol desconocido: " + clave + " (use tecnico, supervisor, auditor o admin)"));
     }
 
     private String preguntaValida(String pregunta) {

@@ -10,6 +10,7 @@ public final class Datos {
     public static final UsuarioRemoto TECNICO = new UsuarioRemoto("camila@duocuc.cl", "tecnico", false, 100);
     public static final UsuarioRemoto SUPERVISOR = new UsuarioRemoto("jefe@duocuc.cl", "supervisor", true, 500);
     public static final UsuarioRemoto ADMIN = new UsuarioRemoto("admin@duocuc.cl", "admin", true, 0);
+    public static final UsuarioRemoto AUDITOR = new UsuarioRemoto("cliente@duocuc.cl", "auditor", true, 0);
 
     private Datos() {
     }

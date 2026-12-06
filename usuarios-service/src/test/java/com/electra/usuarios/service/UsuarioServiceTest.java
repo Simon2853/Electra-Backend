@@ -392,6 +392,7 @@ class UsuarioServiceTest {
         existe(cuenta());
 
         assertEquals(Rol.SUPERVISOR, servicio.actualizarRol(CAMILA, "supervisor", " admin@duocuc.cl ").getRol());
+        assertEquals(Rol.AUDITOR, servicio.actualizarRol(CAMILA, "auditor", "admin@duocuc.cl").getRol());
         assertThrows(SolicitudInvalida.class, () -> servicio.actualizarRol(CAMILA, "root", "admin@duocuc.cl"));
     }
 

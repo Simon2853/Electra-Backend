@@ -54,7 +54,8 @@ public class ProtocoloService {
             throw new SolicitudInvalida("El creador " + datos.creadoPor().trim() + " no existe en usuarios-service");
         }
         if (!creador.puedeCrearProtocolos()) {
-            throw new Prohibido("El rol " + creador.rol() + " no crea protocolos (separación de funciones)");
+            // Supervisor: separación de funciones. Auditor: cuenta de solo lectura.
+            throw new Prohibido("El rol " + creador.rol() + " no crea protocolos");
         }
 
         Protocolo nuevo = new Protocolo();
@@ -121,6 +122,10 @@ public class ProtocoloService {
         Protocolo protocolo = buscar(numero, usuario);
         if (protocolo.estaFormalizado()) {
             throw new Conflicto("El protocolo " + protocolo.getNumero() + " ya está formalizado y no se puede modificar");
+        }
+        UsuarioRemoto solicitante = remotos.usuario(usuario);
+        if (!solicitante.puedeEditarObservaciones()) {
+            throw new Prohibido("El rol " + solicitante.rol() + " es de solo lectura y no modifica observaciones");
         }
         protocolo.setObservaciones(observaciones.trim());
         return protocolo;

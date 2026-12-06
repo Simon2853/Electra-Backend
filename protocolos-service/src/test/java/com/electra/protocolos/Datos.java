@@ -13,6 +13,7 @@ public final class Datos {
     public static final UsuarioRemoto TECNICO = new UsuarioRemoto("camila@duocuc.cl", "Camila", "tecnico", false, 100);
     public static final UsuarioRemoto SUPERVISOR = new UsuarioRemoto("jefe@duocuc.cl", "Jefe", "supervisor", true, 0);
     public static final UsuarioRemoto ADMIN = new UsuarioRemoto("admin@duocuc.cl", "Admin", "admin", true, 0);
+    public static final UsuarioRemoto AUDITOR = new UsuarioRemoto("cliente@duocuc.cl", "Cliente", "auditor", true, 0);
 
     public static final PruebaRemota PRUEBA = new PruebaRemota(1, "TR-001", "Resistencia de aislamiento",
             "21/11/2026", "14:30", "125.5", "MΩ", "Aprobado");

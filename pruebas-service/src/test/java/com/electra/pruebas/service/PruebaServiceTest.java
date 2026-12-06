@@ -3,6 +3,7 @@ package com.electra.pruebas.service;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -89,6 +90,15 @@ class PruebaServiceTest {
     @DisplayName("el supervisor no puede registrar pruebas")
     void supervisorNoRegistra() {
         assertThrows(Prohibido.class, () -> servicio.registrar(Datos.solicitud(SUPERVISOR)));
+    }
+
+    @Test
+    @DisplayName("el auditor es de solo lectura: no registra pruebas")
+    void auditorNoRegistra() {
+        when(usuarios.obtener(Datos.AUDITOR.usuario())).thenReturn(Datos.AUDITOR);
+
+        Prohibido error = assertThrows(Prohibido.class, () -> servicio.registrar(Datos.solicitud(Datos.AUDITOR.usuario())));
+        assertTrue(error.getMessage().contains("auditor"));
     }
 
     @Test

@@ -46,8 +46,9 @@ public class PruebaService {
         } catch (NoEncontrado e) {
             throw new SolicitudInvalida("El creador " + datos.creadoPor().trim() + " no existe en usuarios-service");
         }
-        if ("supervisor".equals(creador.rol())) {
-            throw new Prohibido("El rol supervisor no registra pruebas (separación de funciones)");
+        if (!creador.puedeRegistrarPruebas()) {
+            // Supervisor: separación de funciones. Auditor: cuenta de solo lectura.
+            throw new Prohibido("El rol " + creador.rol() + " no registra pruebas");
         }
         if ((datos.latitud() != null) != (datos.longitud() != null)) {
             throw new SolicitudInvalida("La ubicación debe incluir latitud y longitud, o ninguna");

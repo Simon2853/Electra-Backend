@@ -10,7 +10,9 @@ import java.util.Optional;
 public enum Rol {
     TECNICO("tecnico"),
     SUPERVISOR("supervisor"),
-    ADMINISTRADOR("admin");
+    ADMINISTRADOR("admin"),
+    /** Cliente o inspector externo: consulta todo, pero no crea, modifica ni elimina nada. */
+    AUDITOR("auditor");
 
     public static final Rol POR_DEFECTO = TECNICO;
 
@@ -24,7 +26,7 @@ public enum Rol {
         return clave;
     }
 
-    /** Quien formaliza revisa el trabajo de otros, así que ve los registros de todos. */
+    /** Supervisor, auditor y administrador revisan el trabajo de otros, así que ven los registros de todos. */
     public boolean veRegistrosDeTodos() {
         return this != TECNICO;
     }

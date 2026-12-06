@@ -42,7 +42,7 @@ class ProtocoloServiceTest {
     @BeforeEach
     void preparar() {
         servicio = new ProtocoloService(repositorio, remotos, () -> 5_000L);
-        for (UsuarioRemoto u : List.of(Datos.TECNICO, Datos.SUPERVISOR, Datos.ADMIN)) {
+        for (UsuarioRemoto u : List.of(Datos.TECNICO, Datos.SUPERVISOR, Datos.ADMIN, Datos.AUDITOR)) {
             when(remotos.usuario(u.usuario())).thenReturn(u);
             when(remotos.alcanceDe(u.usuario())).thenReturn(new Alcance(u.usuario(), u.veRegistrosDeTodos(), u.creadaEn()));
         }
@@ -181,6 +181,21 @@ class ProtocoloServiceTest {
         assertEquals("Cambio de aceite",
                 servicio.actualizarObservaciones("123", "  Cambio de aceite ", TECNICO).getObservaciones());
         assertThrows(Conflicto.class, () -> servicio.actualizarObservaciones("8", "otra", TECNICO));
+    }
+
+    @Test
+    @DisplayName("el auditor es de solo lectura: no crea, no formaliza ni edita observaciones")
+    void auditorSoloLectura() {
+        String auditor = Datos.AUDITOR.usuario();
+        Protocolo protocolo = Datos.protocolo();
+        String antes = protocolo.getObservaciones();
+        existe(protocolo);
+
+        assertThrows(Prohibido.class, () -> servicio.crear(Datos.solicitud(auditor)));
+        assertThrows(Prohibido.class, () -> servicio.cambiarEstado("123", EstadoProtocolo.FORMALIZADO, auditor));
+        assertThrows(Prohibido.class, () -> servicio.actualizarObservaciones("123", "cambio", auditor));
+        assertEquals(antes, protocolo.getObservaciones()); // no se modificó
+        assertEquals(EstadoProtocolo.EN_TERRENO, protocolo.getEstado());
     }
 
     @Test
